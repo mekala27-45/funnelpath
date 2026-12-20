@@ -132,7 +132,7 @@ function start() {
     const max = Math.max(...rows.map(r=>r.lost));
     const biggest = labels.filter((_,i)=>i && rows[i].lost===max);
     attr('largest').textContent = !max ? 'Everyone reached purchase.'
-      : biggest.length>1 ? biggest.join(' and ')+' tied for the largest drop at '+max+' people each.'
+      : biggest.length>1 ? new Intl.ListFormat('en').format(biggest)+' tied for the largest drop at '+max+' people each.'
       : biggest[0]+' had the largest drop. '+max+' people did not reach that step in time.';
     const link = '#'+segment+'/'+hours+'/'+labels[step].toLowerCase();
     attr('fallback').href = link;

@@ -42,14 +42,14 @@ select { min-height: 44px; padding: 5px 10px; border: 1px solid #776895; backgro
 #summary { font-size: 1.1rem; letter-spacing: -.015em; padding: 15px 0 23px }
 .legend,.band { display: grid; grid-template-columns: 19% 62% 19%; align-items: center; text-align: center }
 .legend { color: var(--muted); font-size: .7rem; padding-bottom: 8px }
-.legend :first-child,.band :first-child { text-align: left }
+.legend :first-child,.band > :first-child { text-align: left }
 .legend :last-child,.band .exit { text-align: right }
-.band { position: relative; width: 100%; height: 88px; padding: 0; border-top: 1px solid #e9e5ee }
+.band { position: relative; width: 100%; height: 88px; grid-template-rows: minmax(0,1fr); padding: 0; border-top: 1px solid #e9e5ee }
 .band[aria-pressed=true] { background: #f2edff; box-shadow: -7px 0 var(--blue) }
 .band:hover { background: #eeeafd }
 .name { font-weight: 640; padding-left: 8px }
 .name small,.exit small { display: block; font: .8rem var(--mono); color: var(--muted) }
-.band svg { width: 100%; height: 100%; display: block; grid-row: 1; grid-column: 2; overflow: visible }
+.band svg { width: 100%; height: 100%; min-height: 0; display: block; grid-row: 1; grid-column: 2; overflow: hidden; pointer-events: none }
 .band polygon { fill: #7161cc }
 .band[aria-pressed=true] polygon { fill: var(--blue) }
 .amount { grid-row: 1; grid-column: 2; justify-self: center; z-index: 1; font: 700 1.66rem var(--mono); color: white; background: #382689; padding: 1px 9px }
