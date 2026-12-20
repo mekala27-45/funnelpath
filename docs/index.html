@@ -1,345 +1,74 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>funnelpath live demo</title>
-<meta name="description" content="Interactive funnel drop off analyser demo with segment comparison and baseline checks.">
-<style>
-  :root{
-    --ink:#17142b; --muted:#5d5878; --paper:#f6f5fb; --card:#ffffff;
-    --violet:#6d28d9; --indigo:#4338ca; --cyan:#0891b2; --coral:#f43f5e;
-    --amber:#b45309; --amber-bg:#fff7e6; --line:#e7e3f5;
-    --shadow:0 18px 45px rgba(49,35,110,.13),0 3px 10px rgba(49,35,110,.07);
-    --radius:22px;
-  }
-  *{box-sizing:border-box}
-  html{scroll-behavior:smooth}
-  body{
-    margin:0; color:var(--ink); background:
-      radial-gradient(900px 480px at 110% -10%,rgba(8,145,178,.16),transparent 60%),
-      radial-gradient(800px 460px at -10% 8%,rgba(244,63,94,.12),transparent 60%),
-      var(--paper);
-    font-family:ui-sans-system,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    line-height:1.55; -webkit-font-smoothing:antialiased;
-  }
-  .wrap{max-width:1040px;margin:0 auto;padding:0 20px 56px}
-  .hero{
-    margin:22px auto 0; max-width:1040px; border-radius:30px; overflow:hidden; position:relative;
-    color:#fff; padding:52px 30px 44px;
-    background:linear-gradient(128deg,#241047 0%,var(--indigo) 46%,var(--violet) 72%,var(--cyan) 125%);
-    box-shadow:0 28px 60px rgba(49,35,110,.35);
-  }
-  .hero::after{
-    content:""; position:absolute; inset:auto -120px -190px auto; width:430px; height:430px; border-radius:50%;
-    background:radial-gradient(circle,rgba(255,255,255,.28),rgba(255,255,255,0) 68%);
-    animation:drift 9s ease-in-out infinite alternate;
-  }
-  @keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(-34px,-22px) scale(1.08)}}
-  .eyebrow{
-    display:inline-flex; align-items:center; gap:8px; position:relative; z-index:1;
-    font-size:.78rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase;
-    background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.35);
-    padding:7px 13px; border-radius:999px; backdrop-filter:blur(6px);
-  }
-  .eyebrow i{width:8px;height:8px;border-radius:50%;background:#5eead4;box-shadow:0 0 0 5px rgba(94,234,212,.22)}
-  h1{position:relative;z-index:1;margin:18px 0 10px;font-size:clamp(2.6rem,7vw,4.4rem);line-height:1.02;letter-spacing:-.035em}
-  .hero p{position:relative;z-index:1;margin:0;max-width:680px;font-size:clamp(1.02rem,2.4vw,1.22rem);color:#e9e6ff}
-  .hero-actions{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
-  .btn{
-    display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-weight:700;border-radius:999px;
-    padding:12px 20px;transition:transform .18s ease,box-shadow .18s ease,background .18s ease;
-  }
-  .btn.primary{background:#fff;color:#312e81;box-shadow:0 12px 28px rgba(10,6,40,.28)}
-  .btn.ghost{color:#fff;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.08)}
-  .btn:hover{transform:translateY(-2px)}
-  .btn:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #fbbf24;outline-offset:3px}
-  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:-34px 6px 22px;position:relative;z-index:2}
-  .stat{
-    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
-    padding:20px 20px 16px;transition:transform .2s ease,box-shadow .2s ease;
-  }
-  .stat:hover{transform:translateY(-3px);box-shadow:0 24px 52px rgba(49,35,110,.17),0 4px 12px rgba(49,35,110,.08)}
-  .stat .label{font-size:.76rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-  .stat .value{font-size:clamp(1.9rem,5vw,2.7rem);font-weight:850;letter-spacing:-.03em;line-height:1.1;margin-top:4px}
-  .stat .hint{color:var(--muted);font-size:.92rem}
-  .stat.accent .value{background:linear-gradient(90deg,var(--violet),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:26px;margin:18px 0}
-  .card h2{margin:0 0 6px;font-size:1.45rem;letter-spacing:-.02em}
-  .card .sub{margin:0;color:var(--muted)}
-  .toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
-  .toggle{display:inline-flex;flex-wrap:wrap;gap:6px;background:#efecfa;border:1px solid var(--line);padding:6px;border-radius:999px}
-  .toggle button{
-    border:0;background:transparent;color:#463f6e;font:inherit;font-weight:700;cursor:pointer;
-    padding:9px 16px;border-radius:999px;transition:all .2s ease;
-  }
-  .toggle button:hover{background:#fff;color:var(--ink)}
-  .toggle button[aria-pressed="true"]{background:linear-gradient(120deg,var(--indigo),var(--violet));color:#fff;box-shadow:0 8px 20px rgba(76,45,190,.32)}
-  .summary{font-weight:700;color:#37305e}
-  .chart{margin-top:24px;display:grid;gap:18px}
-  .step-head{display:flex;justify-content:space-between;gap:14px;align-items:baseline;font-size:.98rem}
-  .step-name{font-weight:800;text-transform:capitalize}
-  .step-name .num{
-    display:inline-grid;place-items:center;width:26px;height:26px;margin-right:9px;border-radius:50%;
-    background:#efecfa;color:var(--indigo);font-size:.82rem;vertical-align:middle;
-  }
-  .step-value{color:var(--muted);white-space:nowrap}
-  .step-value strong{color:var(--ink)}
-  .track{height:30px;border-radius:999px;background:#efecfa;overflow:hidden;margin-top:7px;box-shadow:inset 0 1px 3px rgba(49,35,110,.12)}
-  .bar{
-    height:100%;width:0;border-radius:999px;position:relative;
-    background:linear-gradient(90deg,var(--indigo),var(--violet) 55%,var(--cyan));
-    transition:width .85s cubic-bezier(.22,1,.36,1);
-  }
-  .bar::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,0) 55%)}
-  .step:nth-child(3) .bar{background:linear-gradient(90deg,var(--violet),#9333ea 55%,var(--coral))}
-  .step:nth-child(4) .bar{background:linear-gradient(90deg,#be185d,var(--coral) 60%,#fb923c)}
-  .drop{margin-top:6px;color:#9f1239;font-size:.92rem}
-  .drop .good{color:#047857;font-weight:700}
-  .grid{display:grid;gap:18px}
-  .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:16px;margin-top:18px}
-  table{border-collapse:collapse;width:100%;min-width:620px;background:#fff}
-  th,td{padding:13px 16px;text-align:left;border-bottom:1px solid var(--line)}
-  th{background:#f3f0fd;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:#4c4574}
-  tbody tr{transition:background .15s ease}
-  tbody tr:hover{background:#faf9ff}
-  tbody tr:last-child td{border-bottom:0}
-  td:first-child{font-weight:800;text-transform:capitalize}
-  .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-weight:750;font-size:.86rem;background:#eef2ff;color:#3730a3}
-  .pill.bad{background:#fff1f2;color:#9f1239}
-  .alert{
-    display:flex;gap:14px;align-items:flex-start;border-radius:var(--radius);padding:22px 24px;margin:18px 0;
-    background:linear-gradient(120deg,#fff7e6,#fff1f2);border:1px solid #f3d9a4;box-shadow:var(--shadow);
-  }
-  .alert .icon{
-    flex:0 0 auto;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-weight:900;
-    background:linear-gradient(135deg,#f59e0b,#f43f5e);color:#fff;box-shadow:0 10px 24px rgba(190,80,20,.28);
-  }
-  .alert h2{margin:0 0 4px;font-size:1.12rem}
-  .alert p{margin:0;color:#5b4632}
-  .features{display:grid;gap:14px;margin-top:18px}
-  .feature{border:1px solid var(--line);border-radius:18px;padding:18px;background:linear-gradient(180deg,#fff,#fbfaff);transition:transform .2s ease,border-color .2s ease}
-  .feature:hover{transform:translateY(-3px);border-color:#c9bdf3}
-  .feature h3{margin:0 0 5px;font-size:1.02rem}
-  .feature p{margin:0;color:var(--muted);font-size:.95rem}
-  footer{color:var(--muted);text-align:center;padding:28px 10px 6px;font-size:.94rem}
-  footer a{color:var(--indigo);font-weight:750}
-  @media (min-width:760px){
-    .hero{padding:64px 52px 58px}
-    .stats{grid-template-columns:repeat(4,1fr);margin-left:22px;margin-right:22px}
-    .card{padding:32px}
-    .features{grid-template-columns:repeat(3,1fr)}
-  }
-  @media (prefers-reduced-motion:reduce){
-    *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
-  }
-</style>
+<title>Funnelpath · From first view to purchase</title>
+<meta name="description" content="Follow 240 synthetic journeys through four ordered steps. Compare free and pro plans and change the conversion window.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="path.css">
+<script type="module" src="path.js"></script>
 </head>
 <body>
-<header class="hero">
-  <span class="eyebrow"><i aria-hidden="true"></i> Live demo · Go</span>
-  <h1>funnelpath</h1>
-  <p>See exactly where users leave the path. Ordered steps, conversion windows, segment comparison, and baseline checks in one clear view.</p>
-  <div class="hero-actions">
-    <a class="btn primary" href="#demo">Explore the funnel</a>
-    <a class="btn ghost" href="https://github.com/mekala27-45/funnelpath">View repository</a>
-  </div>
-</header>
-
-<main class="wrap" id="demo">
-  <section class="stats" aria-label="Funnel summary">
-    <article class="stat"><div class="label">Started</div><div class="value" id="stat-started">240</div><div class="hint">users entered view</div></article>
-    <article class="stat"><div class="label">Converted</div><div class="value" id="stat-converted">86</div><div class="hint">reached purchase</div></article>
-    <article class="stat accent"><div class="label">Overall conversion</div><div class="value" id="stat-rate">35.8%</div><div class="hint">start to purchase</div></article>
-    <article class="stat"><div class="label">Biggest drop</div><div class="value" id="stat-drop">64</div><div class="hint" id="stat-drop-hint">users lost at activate</div></article>
-  </section>
-
-  <section class="card" aria-labelledby="chart-title">
-    <div class="toolbar">
-      <div>
-        <h2 id="chart-title">The path, step by step</h2>
-        <p class="sub">Switch segments and watch where each group falls away.</p>
-      </div>
-      <div class="toggle" role="group" aria-label="Segment">
-        <button type="button" data-segment="all" aria-pressed="true">All users</button>
-        <button type="button" data-segment="free" aria-pressed="false">Free plan</button>
-        <button type="button" data-segment="pro" aria-pressed="false">Pro plan</button>
-      </div>
-    </div>
-    <p class="summary" id="summary" aria-live="polite"></p>
-    <div class="chart" id="chart"></div>
-  </section>
-
-  <section class="alert" aria-labelledby="flag-title">
-    <div class="icon" aria-hidden="true">!</div>
+<header><nav>
+  <strong><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+    <path d="M1 2H29L24 10H6Z M7 12H23L18 20H12Z M12 22H18V28H12Z" fill="currentColor"/>
+  </svg>Funnelpath</strong>
+  <a href="#detail">Data table</a>
+  <a href="https://github.com/mekala27-45/funnelpath">Go source ↗</a>
+</nav></header>
+<main>
+  <div class="intro">
     <div>
-      <h2 id="flag-title">Baseline check</h2>
-      <p id="flag" aria-live="polite"></p>
+      <p class="overline">Product analytics / Synthetic journeys</p>
+      <h1>From first view to purchase</h1>
     </div>
+    <div class="toggle" role="group" aria-label="Segment">
+      <button data-segment="all" aria-pressed="true">All users</button>
+      <button data-segment="free" aria-pressed="false">Free plan</button>
+      <button data-segment="pro" aria-pressed="false">Pro plan</button>
+    </div>
+  </div>
+  <noscript>This experiment uses JavaScript. Run the Go demo locally to see the same 72-hour report.</noscript>
+  <div class="workspace">
+    <section class="canvas" aria-label="Journey through the funnel">
+      <div class="timing">
+        <label for="hours">Time from first view</label>
+        <select id="hours" aria-label="Conversion window in hours"></select>
+        <button id="switch">Try 6 hours</button>
+      </div>
+      <p id="summary" role="status"></p>
+      <div class="legend"><span>Step</span><span>Still in the funnel</span><span>Left at step</span></div>
+      <div id="bands" role="group" aria-label="Inspect a step"></div>
+      <p class="hint">Select a step to <a href="#insight">compare plans</a>. The lower edge of each band shows the share who reached that step.</p>
+    </section>
+    <aside id="insight" aria-labelledby="selected">
+      <p class="overline" id="step-number"></p>
+      <h2 id="selected"></h2>
+      <p id="ratio"></p>
+      <p id="explain"></p>
+      <h3>Same step, different plans</h3>
+      <div id="comparison"></div>
+      <h3>Baseline check</h3>
+      <p id="flag"></p>
+      <button id="share" type="button">Copy link to this view</button>
+      <a id="fallback" hidden>Open link to this view</a>
+    </aside>
+  </div>
+  <section id="detail">
+    <h2>Conversion detail</h2>
+    <table>
+      <thead><tr><th scope="col">Step</th><th scope="col">Users</th><th scope="col">From start</th><th scope="col">From previous</th><th scope="col">Drop off</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p id="largest"></p>
+    <details><summary>How are these numbers calculated?</summary>
+      <p>This page rebuilds the <a href="https://github.com/mekala27-45/funnelpath/blob/main/cmd/funnelpath/main.go">Go demo’s 240 synthetic journeys</a>. Each person counts once. Steps must occur in order and within the chosen time from the first view, including the last minute. Leaving a step means the person did not reach it in time. A shorter window can exclude someone who eventually purchased.</p>
+      <p>The 72-hour comparison uses a reference sample of 900 observations per transition. Shorter windows have no matching baseline. The browser shows descriptive differences only. The Go report checks uncertainty and sample size before flagging a change and can export Markdown, HTML or JSON.</p>
+      <code>go run ./cmd/funnelpath demo</code>
+    </details>
   </section>
-
-  <section class="card" aria-labelledby="table-title">
-    <h2 id="table-title">Conversion detail</h2>
-    <p class="sub">Every rate is a plain ratio of reconstructed journeys inside a 72 hour window.</p>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Step</th><th>Users</th><th>From start</th><th>From previous</th><th>Drop off</th></tr></thead>
-        <tbody id="rows"></tbody>
-      </table>
-    </div>
-    <div class="features">
-      <article class="feature"><h3>Journey reconstruction</h3><p>Out of order events, repeats, and duplicate rows resolve into one honest path per user.</p></article>
-      <article class="feature"><h3>Segment significance</h3><p>Small segments stay quiet. A difference must clear both size and statistical support before it flags.</p></article>
-      <article class="feature"><h3>Report export</h3><p>The command line report adds Wilson intervals, time to convert percentiles, and Markdown, HTML, and JSON export.</p></article>
-    </div>
-  </section>
-
-  <footer>
-    Sample data only: 240 users moving through view, signup, activate, purchase.
-    Built by Ajay Mekala · <a href="https://github.com/mekala27-45/funnelpath">github.com/mekala27-45/funnelpath</a>
-  </footer>
 </main>
-
-<script>
-var STEPS = ["view", "signup", "activate", "purchase"];
-var DATA = {
-  all:  [240, 192, 128, 86],
-  free: [160, 112, 64, 43],
-  pro:  [80, 80, 64, 43]
-};
-var BASELINE = { signup: 0.82, activate: 0.78, purchase: 0.62 };
-
-function pct(v) { return (v * 100).toFixed(1) + "%"; }
-
-function render(segment) {
-  var counts = DATA[segment];
-  var started = counts[0];
-  var converted = counts[counts.length - 1];
-
-  document.getElementById("stat-started").textContent = started;
-  document.getElementById("stat-converted").textContent = converted;
-  document.getElementById("stat-rate").textContent = pct(converted / started);
-
-  var biggest = { lost: 0, step: "" };
-  for (var j = 1; j < counts.length; j++) {
-    var lost = counts[j - 1] - counts[j];
-    if (lost > biggest.lost) biggest = { lost: lost, step: STEPS[j] };
-  }
-  document.getElementById("stat-drop").textContent = biggest.lost;
-  document.getElementById("stat-drop-hint").textContent =
-    biggest.lost === 0 ? "no users lost" : "users lost at " + biggest.step;
-
-  document.getElementById("summary").textContent =
-    "Started: " + started + ". Converted: " + converted +
-    ". Overall conversion: " + pct(converted / started) + ".";
-
-  var chart = document.getElementById("chart");
-  chart.innerHTML = "";
-  var rows = document.getElementById("rows");
-  rows.innerHTML = "";
-
-  counts.forEach(function (users, i) {
-    var fromStart = users / started;
-    var fromPrev = i === 0 ? 1 : users / counts[i - 1];
-    var dropOff = 1 - fromPrev;
-
-    var block = document.createElement("div");
-    block.className = "step";
-    var head = document.createElement("div");
-    head.className = "step-head";
-    var name = document.createElement("span");
-    name.className = "step-name";
-    var num = document.createElement("span");
-    num.className = "num";
-    num.textContent = i + 1;
-    name.appendChild(num);
-    name.appendChild(document.createTextNode(STEPS[i]));
-    var value = document.createElement("span");
-    value.className = "step-value";
-    var strong = document.createElement("strong");
-    strong.textContent = users + " users";
-    value.appendChild(strong);
-    value.appendChild(document.createTextNode(" · " + pct(fromStart) + " of start"));
-    head.appendChild(name);
-    head.appendChild(value);
-
-    var track = document.createElement("div");
-    track.className = "track";
-    track.setAttribute("role", "img");
-    track.setAttribute("aria-label", STEPS[i] + ": " + users + " users, " + pct(fromStart) + " of start");
-    var bar = document.createElement("div");
-    bar.className = "bar";
-    track.appendChild(bar);
-    block.appendChild(head);
-    block.appendChild(track);
-
-    if (i > 0) {
-      var drop = document.createElement("div");
-      drop.className = "drop";
-      if (counts[i - 1] === users) {
-        var good = document.createElement("span");
-        good.className = "good";
-        good.textContent = "Everyone continued. ";
-        drop.appendChild(good);
-        drop.appendChild(document.createTextNode("Converted " + pct(fromPrev) + " from " + STEPS[i - 1] + "."));
-      } else {
-        drop.textContent = "Converted " + pct(fromPrev) + " from " + STEPS[i - 1] +
-          ". Dropped " + (counts[i - 1] - users) + " users (" + pct(dropOff) + ").";
-      }
-      block.appendChild(drop);
-    }
-    chart.appendChild(block);
-    requestAnimationFrame(function () {
-      requestAnimationFrame(function () { bar.style.width = (fromStart * 100) + "%"; });
-    });
-
-    var tr = document.createElement("tr");
-    var cells = [STEPS[i], String(users), pct(fromStart), pct(fromPrev), pct(dropOff)];
-    cells.forEach(function (cell, c) {
-      var td = document.createElement("td");
-      if (c === 4 && i > 0) {
-        var pill = document.createElement("span");
-        pill.className = "pill" + (dropOff >= 0.3 ? " bad" : "");
-        pill.textContent = cell;
-        td.appendChild(pill);
-      } else {
-        td.textContent = cell;
-      }
-      tr.appendChild(td);
-    });
-    rows.appendChild(tr);
-  });
-
-  var worst = null;
-  for (var i = 1; i < STEPS.length; i++) {
-    var rate = counts[i] / counts[i - 1];
-    var delta = rate - BASELINE[STEPS[i]];
-    if (worst === null || delta < worst.delta) {
-      worst = { step: STEPS[i], rate: rate, delta: delta };
-    }
-  }
-  var flag = document.getElementById("flag");
-  if (worst.delta <= -0.05) {
-    flag.textContent = "Conversion into " + worst.step + " is " + pct(worst.rate) +
-      " against a baseline of " + pct(BASELINE[worst.step]) +
-      ", a move of " + (worst.delta * 100).toFixed(1) +
-      " points. The command line report tests whether that move clears sampling noise before flagging it.";
-  } else {
-    flag.textContent = "No transition has slipped 5 points or more below its baseline in this segment. The path is holding steady.";
-  }
-}
-
-document.querySelectorAll(".toggle button").forEach(function (button) {
-  button.addEventListener("click", function () {
-    document.querySelectorAll(".toggle button").forEach(function (b) {
-      b.setAttribute("aria-pressed", "false");
-    });
-    button.setAttribute("aria-pressed", "true");
-    render(button.getAttribute("data-segment"));
-  });
-});
-
-render("all");
-</script>
+<footer>Ajay Mekala <a href="https://github.com/mekala27-45/funnelpath#quick-start">Run your own analysis ↗</a></footer>
 </body>
 </html>
