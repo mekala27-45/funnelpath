@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>funnelpath demo</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 760px; padding: 0 1rem; color: #1a1a1a; }
+  h1 { margin-bottom: 0.25rem; }
+  .sub { color: #555; margin-top: 0; }
+  .toggle { display: flex; gap: 0.5rem; margin: 1.25rem 0; }
+  .toggle button { padding: 0.45rem 1rem; border: 1px solid #888; border-radius: 999px; background: #fff; cursor: pointer; font-size: 0.95rem; }
+  .toggle button[aria-pressed="true"] { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+  .step { margin: 0.9rem 0; }
+  .step-head { display: flex; justify-content: space-between; font-size: 0.95rem; margin-bottom: 0.3rem; }
+  .bar-track { background: #eee; border-radius: 6px; height: 26px; }
+  .bar { background: #2563eb; border-radius: 6px; height: 26px; min-width: 2px; transition: width 0.3s ease; }
+  .drop { color: #b00020; font-size: 0.88rem; margin-top: 0.25rem; }
+  .note { background: #fff7e6; border: 1px solid #e5c07b; border-radius: 8px; padding: 0.75rem 1rem; margin-top: 1.5rem; font-size: 0.95rem; }
+  table { border-collapse: collapse; margin-top: 1.5rem; width: 100%; }
+  th, td { border: 1px solid #ccc; padding: 0.4rem 0.7rem; text-align: left; font-size: 0.95rem; }
+  footer { color: #555; font-size: 0.88rem; margin-top: 2rem; }
+</style>
+</head>
+<body>
+<h1>funnelpath</h1>
+<p class="sub">Funnel drop off analyser in Go. Ordered steps, conversion windows, segment comparison, and baseline anomaly flags.</p>
+
+<div class="toggle" role="group" aria-label="Segment">
+  <button type="button" data-segment="all" aria-pressed="true">All users</button>
+  <button type="button" data-segment="free" aria-pressed="false">Free plan</button>
+  <button type="button" data-segment="pro" aria-pressed="false">Pro plan</button>
+</div>
+
+<p id="summary"></p>
+<div id="chart"></div>
+
+<table>
+  <thead>
+    <tr><th>Step</th><th>Users</th><th>From start</th><th>From previous</th><th>Drop off</th></tr>
+  </thead>
+  <tbody id="rows"></tbody>
+</table>
+
+<div class="note" id="flag"></div>
+
+<footer>
+  Sample data only: 240 users moving through view, signup, activate, purchase inside a 72 hour window.
+  Rates are plain ratios of reconstructed journeys. The command line report adds Wilson intervals,
+  significance tests, time to convert percentiles, and Markdown, HTML, and JSON report export.
+</footer>
+
+<script>
+var STEPS = ["view", "signup", "activate", "purchase"];
+var DATA = {
+  all:  [240, 192, 128, 86],
+  free: [160, 112, 64, 43],
+  pro:  [80, 80, 64, 43]
+};
+var BASELINE = { signup: 0.82, activate: 0.78, purchase: 0.62 };
+
+function pct(v) { return (v * 100).toFixed(1) + "%"; }
+
+function render(segment) {
+  var counts = DATA[segment];
+  var started = counts[0];
+  var converted = counts[counts.length - 1];
+  document.getElementById("summary").textContent =
+    "Started: " + started + ". Converted: " + converted +
+    ". Overall conversion: " + pct(converted / started) + ".";
+
+  var chart = document.getElementById("chart");
+  chart.innerHTML = "";
+  var rows = document.getElementById("rows");
+  rows.innerHTML = "";
+
+  counts.forEach(function (users, i) {
+    var fromStart = users / started;
+    var fromPrev = i === 0 ? 1 : users / counts[i - 1];
+    var dropOff = 1 - fromPrev;
+
+    var block = document.createElement("div");
+    block.className = "step";
+    var head = document.createElement("div");
+    head.className = "step-head";
+    var name = document.createElement("span");
+    name.textContent = (i + 1) + ". " + STEPS[i];
+    var value = document.createElement("span");
+    value.textContent = users + " users, " + pct(fromStart) + " of start";
+    head.appendChild(name);
+    head.appendChild(value);
+    var track = document.createElement("div");
+    track.className = "bar-track";
+    var bar = document.createElement("div");
+    bar.className = "bar";
+    bar.style.width = (fromStart * 100) + "%";
+    track.appendChild(bar);
+    block.appendChild(head);
+    block.appendChild(track);
+    if (i > 0) {
+      var drop = document.createElement("div");
+      drop.className = "drop";
+      drop.textContent = "Converted " + pct(fromPrev) + " from " + STEPS[i - 1] +
+        ". Dropped " + (counts[i - 1] - users) + " users (" + pct(dropOff) + ").";
+      block.appendChild(drop);
+    }
+    chart.appendChild(block);
+
+    var tr = document.createElement("tr");
+    [STEPS[i], String(users), pct(fromStart), pct(fromPrev), pct(dropOff)].forEach(function (cell) {
+      var td = document.createElement("td");
+      td.textContent = cell;
+      tr.appendChild(td);
+    });
+    rows.appendChild(tr);
+  });
+
+  var worst = null;
+  for (var i = 1; i < STEPS.length; i++) {
+    var rate = counts[i] / counts[i - 1];
+    var delta = rate - BASELINE[STEPS[i]];
+    if (worst === null || delta < worst.delta) {
+      worst = { step: STEPS[i], rate: rate, delta: delta };
+    }
+  }
+  var flag = document.getElementById("flag");
+  if (worst.delta <= -0.05) {
+    flag.textContent = "Baseline check: conversion into " + worst.step + " is " + pct(worst.rate) +
+      " against a baseline of " + pct(BASELINE[worst.step]) +
+      ", a move of " + (worst.delta * 100).toFixed(1) +
+      " points. The command line report tests whether that move clears sampling noise before flagging it.";
+  } else {
+    flag.textContent = "Baseline check: no transition has slipped 5 points or more below its baseline in this segment.";
+  }
+}
+
+document.querySelectorAll(".toggle button").forEach(function (button) {
+  button.addEventListener("click", function () {
+    document.querySelectorAll(".toggle button").forEach(function (b) {
+      b.setAttribute("aria-pressed", "false");
+    });
+    button.setAttribute("aria-pressed", "true");
+    render(button.getAttribute("data-segment"));
+  });
+});
+
+render("all");
+</script>
+</body>
+</html>
