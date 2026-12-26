@@ -6,8 +6,8 @@
 <title>Funnelpath · From first view to purchase</title>
 <meta name="description" content="Follow 240 synthetic journeys through four ordered steps. Compare free and pro plans and change the conversion window.">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="path.css?v=2">
-<script type="module" src="path.js?v=2"></script>
+<link rel="stylesheet" href="path.css?v=cohort3">
+<script type="module" src="path.js?v=cohort3"></script>
 </head>
 <body>
 <header><nav>
@@ -55,6 +55,21 @@
       <a id="fallback" hidden>Open link to this view</a>
     </aside>
   </div>
+  <section class="atlas" aria-labelledby="cohort-title">
+    <div>
+      <p class="overline">One mark per journey</p>
+      <h2 id="cohort-title">Who arrived late?</h2>
+      <p id="cohort-summary" role="status"></p>
+      <button id="late-example">Explore purchases at 6 hours →</button>
+    </div>
+    <div>
+      <div id="people" aria-hidden="true"></div>
+      <div id="key"></div>
+      <label for="person">Inspect a journey</label>
+      <input id="person" type="range" min="1" value="1">
+      <p id="route" aria-live="polite"></p>
+    </div>
+  </section>
   <section id="detail">
     <h2>Conversion detail</h2>
     <table>
