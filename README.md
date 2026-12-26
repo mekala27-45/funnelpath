@@ -7,6 +7,12 @@ takes, and which step moved against a baseline period.
 
 Live demo: https://mekala27-45.github.io/funnelpath/
 
+## Inspect the conversion window
+
+[Compare purchases at six hours](https://mekala27-45.github.io/funnelpath/#all/6/purchase). The journey map separates people who reached the selected step in time, people who reached it later within 72 hours, and those who did not reach it within 72 hours. Move the slider to see each synthetic person's event times relative to the first view. Fixture numbers stay stable across segment filters.
+
+Run `node --test web-tests/cohort.test.mjs` with Node 22.13+ to check all 168 combinations of segment, time window and step.
+
 ## Why this exists
 
 Funnel numbers in dashboards hide the decisions that produced them. Did a
@@ -85,7 +91,7 @@ Exact duplicate rows are removed and counted in the load statistics.
 - `internal/analyze` report assembly: steps, segments, timing, anomalies.
 - `internal/report` Markdown, HTML, and JSON rendering from one payload.
 - `internal/eval` labeled cases with hand computed expectations.
-- `docs/index.html` self contained interactive demo with sample data.
+- `docs/index.html` interactive demo with local JavaScript, CSS and synthetic data.
 
 Design notes live in `docs/architecture.md`, formulas in
 `docs/metrics.md`, and evaluation detail in `docs/evaluation.md`.

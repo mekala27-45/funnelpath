@@ -108,3 +108,21 @@ footer { border-top: 1px solid var(--edge); padding: 20px 0; font-size: .9rem }
   th:first-child { width: 24% }
   footer { font-size: .8rem }
 }
+
+.atlas { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,2fr); gap:5%; padding:32px 3%; background:#fff4db; border:1px solid #e0c997; margin:24px 0 0 }
+.atlas h2 { font-size:clamp(1.8rem,3vw,2.6rem); margin:8px 0 14px }
+#late-example { margin-top:16px; text-align:left; padding:8px 0; color:var(--blue); font-weight:650; text-decoration:underline; text-underline-offset:4px }
+#people { display:grid; grid-template-columns:repeat(40,minmax(0,1fr)); gap:5px; padding:5px 0 12px }
+#people i,#key span::before { display:inline-block; aspect-ratio:1; border-radius:50%; background:var(--blue) }
+#people .late,#key .late::before { background:#be5315; border-radius:1px }
+#people .absent,#key .absent::before { background:transparent; box-shadow:inset 0 0 0 1px #776b54 }
+#people .pointer { outline:2px solid var(--ink); outline-offset:2px }
+#key { display:flex; gap:6px 18px; flex-wrap:wrap; font-size:.84rem; margin:4px 0 18px }
+#key span::before { content:""; width:10px; margin-right:6px }
+.atlas label { font-weight:650 }
+#person { width:100%; height:40px; margin:0; accent-color:var(--blue); cursor:pointer }
+#route { font: .88rem/1.65 var(--mono); min-height:3.3em }
+@media(max-width:850px) {
+  .atlas {grid-template-columns:minmax(0,1fr);gap:18px;padding:20px}
+  #people {grid-template-columns:repeat(20,minmax(0,1fr))}
+}

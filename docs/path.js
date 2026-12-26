@@ -64,6 +64,50 @@ function bandFor(label, i) {
   return {button, shape, amount, exit};
 }
 
+// Each marker keeps its original fixture number across segment filters.
+// Reuse the ordered funnel rule for each journey, including the boundary.
+export function cohorts(users, segment, hours, step) {
+  if (!Number.isInteger(step) || !labels[step]) throw new Error('Unknown step');
+  return users.flatMap((user, i) => {
+    if (segment !== 'all' && user.segment !== segment) return [];
+    const within = report([user], 'all', hours)[step].n;
+    const later = !within && report([user], 'all', 72)[step].n;
+    return [{id:i+1, plan:user.segment, times:user.times, status:within?'within':later?'late':'absent'}];
+  });
+}
+
+function plot(users, segment, hours, step) {
+  const items = cohorts(users, segment, hours, step);
+  const names = {within:'In window', late:'Later by 72h', absent:'Not reached by 72h'};
+  const markers = items.map(item => element('i', null, item.status));
+  attr('people').replaceChildren(...markers);
+  const key = attr('key');
+  key.replaceChildren();
+  for (const [status, label] of Object.entries(names)) {
+    const count = items.filter(item => item.status === status).length;
+    key.append(element('span', count+' '+label, status));
+  }
+  const late = items.filter(item => item.status === 'late').length;
+  attr('cohort-summary').textContent = labels[step]+' · '+hours+'h · '+items.length+
+    ' journeys. '+late+' reached this step after the cutoff but within 72 hours.';
+  const input = attr('person');
+  input.max = String(items.length);
+  const last = items.findIndex(item => item.id === Number(input.dataset.journey));
+  input.value = String(1 + (last < 0 ? Math.max(0, items.findIndex(item => item.status === 'late')) : last));
+  function inspect() {
+    const index = input.valueAsNumber-1;
+    const item = items[index];
+    input.dataset.journey = String(item.id);
+    markers.forEach((mark, i) => mark.classList.toggle('pointer', i === index));
+    const route = item.times.map((t,i) => labels[i]+' +'+(t-item.times[0])+'m').join(' → ');
+    const text = '#'+item.id+' · '+item.plan+' · '+names[item.status]+' · '+route;
+    attr('route').textContent = text;
+    input.setAttribute('aria-valuetext', text);
+  }
+  input.oninput = inspect;
+  inspect();
+}
+
 function start() {
   const users = journeys();
   const selector = attr('hours');
@@ -99,6 +143,7 @@ function start() {
         element('td',!i ? '–' : rate == null ? 'N/A' : pct(1-rate)));
       attr('rows').append(tr);
     });
+    plot(users,segment,hours,step);
     const current = rows[step];
     const prev = step ? rows[step-1].n : 0;
     attr('step-number').textContent = 'Step 0'+(step+1)+' / 04';
@@ -150,6 +195,13 @@ function start() {
     render(false);
   }
   for (const b of controls) b.onclick = () => { segment=b.dataset.segment; render(); };
+  attr('late-example').onclick = () => {
+    hours=6;
+    step=3;
+    delete attr('person').dataset.journey;
+    render();
+    attr('person').focus();
+  };
   selector.onchange = () => { hours=Number(selector.value); render(); };
   attr('switch').onclick = () => { hours=hours===72 ? 6 : 72; render(); };
   attr('share').onclick = async () => {
